@@ -6,6 +6,7 @@ import { executeSlashCommands } from '../../../slash-commands.js';
 import { SlashCommandParser } from '../../../slash-commands/SlashCommandParser.js';
 import { SlashCommand } from '../../../slash-commands/SlashCommand.js';
 import { ARGUMENT_TYPE, SlashCommandArgument } from '../../../slash-commands/SlashCommandArgument.js';
+import { t } from '../../../i18n.js';
 
 const MAX_BOOKMARKS = 75;
 const LARGE_CHAT_THRESHOLD = 1000;
@@ -18,16 +19,16 @@ let sortAscending = true;
 const MESSAGE_BOOKMARK_BUTTON_CLASS = 'st-message-bookmark-create';
 
 const bookmarksTemplate = Handlebars.compile(`
-    <h3>🔖 Bookmarks ({{bookmarks.length}}/{{maxBookmarks}})</h3>
-    <div class="popup-content">⚠️ Caution: going back more than 500 messages usually results in a long wait time as the chat messages need to be loaded into memory and the page has to be redrawn. Please be patient if you need to go back that far! Consider scrolling to the top of the chat and helping the extension along by clicking "Show More Messages" to load them manually. Once loaded, the chat will be responsive.</div>
+    <h3>🔖 ${t`Bookmarks`} ({{bookmarks.length}}/{{maxBookmarks}})</h3>
+    <div class="popup-content">⚠️ ${t`Caution: going back more than 500 messages usually results in a long wait time as the chat messages need to be loaded into memory and the page has to be redrawn. Please be patient if you need to go back that far! Consider scrolling to the top of the chat and helping the extension along by clicking "Show More Messages" to load them manually. Once loaded, the chat will be responsive.`}</div>
 
     <div class="flex-container marginTop5" style="justify-content: center;">
         <button id="stmb-sort-toggle" class="menu_button menu_button_icon inline-flex interactable">
-            {{#if sortAscending}}<i class="fa-solid fa-sort-asc"></i> Sort bookmarks in ascending order{{else}}<i class="fa-solid fa-sort-desc"></i> Sort bookmarks in descending order{{/if}}
+            {{#if sortAscending}}<i class="fa-solid fa-sort-asc"></i> ${t`Sort bookmarks in ascending order`}{{else}}<i class="fa-solid fa-sort-desc"></i> ${t`Sort bookmarks in descending order`}{{/if}}
         </button>
     </div>
 
-    <div class="popup-content marginBot10"><small>Status indicators: 🟢 = Loaded (fast), 🟡 = Loading required (slight wait), 🔴 = Heavy loading (long wait)</small></div>
+    <div class="popup-content marginBot10"><small>${t`Status indicators: 🟢 = Loaded (fast), 🟡 = Loading required (slight wait), 🔴 = Heavy loading (long wait)`}</small></div>
 
     {{#if bookmarks.length}}
         <div class="flex-container flexFlowColumn spaceBetween">
@@ -37,19 +38,19 @@ const bookmarksTemplate = Handlebars.compile(`
                     {{loadStatus.indicator}} #{{messageNum}} - {{title}}
                 </div>
                 <div class="flex-container">
-                    <button class="menu_button fa-solid fa-edit interactable edit-bookmark" data-index="{{@index}}" title="Edit bookmark"></button>
-                    <button class="menu_button fa-solid fa-trash interactable red_button delete-bookmark" data-index="{{@index}}" title="Delete bookmark"></button>
+                    <button class="menu_button fa-solid fa-edit interactable edit-bookmark" data-index="{{@index}}" title="${t`Edit bookmark`}"></button>
+                    <button class="menu_button fa-solid fa-trash interactable red_button delete-bookmark" data-index="{{@index}}" title="${t`Delete bookmark`}"></button>
                 </div>
             </div>
             {{/each}}
         </div>
     {{else}}
         <div class="info-block warning">
-            <span>No bookmarks found. Create your first bookmark to get started!</span>
+            <span>${t`No bookmarks found. Create your first bookmark to get started!`}</span>
         </div>
     {{/if}}
     <div class="flex-container marginTop5" style="justify-content: center;">
-        <button id="stmb-create-bookmark" class="menu_button menu_button_icon inline-flex interactable"><i class="fa-solid fa-plus"></i>  Create New Bookmark</button>
+        <button id="stmb-create-bookmark" class="menu_button menu_button_icon inline-flex interactable"><i class="fa-solid fa-plus"></i>  ${t`Create New Bookmark`}</button>
     </div>
 `);
 
@@ -79,7 +80,7 @@ async function loadMessagesInChunks(totalToLoad, targetMessageNum) {
     let progressToast = null;
 
     try {
-        progressToast = toastr.info(`Loading messages... 0/${totalToLoad}`, 'Bookmarks', {
+        progressToast = toastr.info(t`Loading messages... ${0}/${totalToLoad}`, t`Bookmarks`, {
             timeOut: 0,
             preventDuplicates: true,
             progressBar: true
@@ -92,7 +93,7 @@ async function loadMessagesInChunks(totalToLoad, targetMessageNum) {
             loaded += chunkSize;
 
             if (progressToast && progressToast.length > 0) {
-                progressToast.find('.toast-message').text(`Loading messages... ${loaded}/${totalToLoad}`);
+                progressToast.find('.toast-message').text(t`Loading messages... ${loaded}/${totalToLoad}`);
 
                 const progress = (loaded / totalToLoad) * 100;
                 progressToast.find('.toast-progress').css('width', `${progress}%`);
@@ -118,13 +119,13 @@ async function loadMessagesInChunks(totalToLoad, targetMessageNum) {
             toastr.clear(progressToast);
         }
 
-        toastr.success(`Jumped to message ${targetMessageNum}`, 'Bookmarks');
+        toastr.success(t`Jumped to message ${targetMessageNum}`, t`Bookmarks`);
 
     } catch (error) {
         if (progressToast) {
             toastr.clear(progressToast);
         }
-        toastr.error(`Failed to navigate to bookmark: ${error.message}`, 'Bookmarks');
+        toastr.error(t`Failed to navigate to bookmark: ${error.message}`, t`Bookmarks`);
     }
 }
 
@@ -148,7 +149,7 @@ function scrollToMessage(messageNum) {
         }, 2000);
 
     } else {
-        toastr.warning(`Could not scroll to message ${messageNum}. It may not be rendered yet.`, 'Bookmarks');
+        toastr.warning(t`Could not scroll to message ${messageNum}. It may not be rendered yet.`, t`Bookmarks`);
     }
 }
 
@@ -174,19 +175,19 @@ async function saveBookmarks(bookmarks) {
 async function createBookmark(messageNum, title) {
     try {
         if (typeof messageNum !== 'number' || messageNum < 0) {
-            return { success: false, error: 'Invalid message number' };
+            return { success: false, error: t`Invalid message number` };
         }
 
         if (!title || typeof title !== 'string' || !title.trim()) {
-            return { success: false, error: 'Title is required' };
+            return { success: false, error: t`Title is required` };
         }
 
         if (messageNum >= chat.length) {
-            return { success: false, error: 'Message number does not exist' };
+            return { success: false, error: t`Message number does not exist` };
         }
 
         if (chat.length === 0) {
-            return { success: false, error: 'No messages available to bookmark' };
+            return { success: false, error: t`No messages available to bookmark` };
         }
 
         const loadResult = await loadBookmarks();
@@ -197,7 +198,7 @@ async function createBookmark(messageNum, title) {
         const bookmarks = loadResult.bookmarks;
 
         if (bookmarks.length >= MAX_BOOKMARKS) {
-            return { success: false, error: `Maximum ${MAX_BOOKMARKS} bookmarks reached. Please delete some bookmarks first.` };
+            return { success: false, error: t`Maximum ${MAX_BOOKMARKS} bookmarks reached. Please delete some bookmarks first.` };
         }
 
         const newBookmark = {
@@ -234,7 +235,7 @@ function addBookmarkMessageActions(messageId = null) {
 
         const bookmarkButton = document.createElement('div');
         bookmarkButton.className = `mes_button ${MESSAGE_BOOKMARK_BUTTON_CLASS} fa-solid fa-book-bookmark`;
-        bookmarkButton.title = 'Create bookmark';
+        bookmarkButton.title = t`Create bookmark`;
         bookmarkButton.dataset.i18n = '[title]Create bookmark';
         extraMesButtons.prepend(bookmarkButton);
     });
@@ -245,31 +246,31 @@ function getDefaultBookmarkTitle(messageNum) {
     const rawText = message?.mes || '';
     const plainText = $('<div></div>').html(rawText).text().replace(/\s+/g, ' ').trim();
 
-    return plainText ? plainText.slice(0, 60) : `Message ${messageNum}`;
+    return plainText ? plainText.slice(0, 60) : t`Message ${messageNum}`;
 }
 
 async function handleCreateBookmarkForMessage(messageNum) {
     if (isNaN(messageNum) || messageNum < 0) {
-        toastr.error('Invalid message number', 'Bookmarks');
+        toastr.error(t`Invalid message number`, t`Bookmarks`);
         return;
     }
 
-    const title = prompt('Enter bookmark title:', getDefaultBookmarkTitle(messageNum));
+    const title = prompt(t`Enter bookmark title:`, getDefaultBookmarkTitle(messageNum));
     if (title === null) {
         return;
     }
 
     if (!title.trim()) {
-        toastr.error('Title is required', 'Bookmarks');
+        toastr.error(t`Title is required`, t`Bookmarks`);
         return;
     }
 
     const result = await createBookmark(messageNum, title.trim());
     if (result.success) {
         refreshBookmarkPopup();
-        toastr.success('Bookmark created', 'Bookmarks');
+        toastr.success(t`Bookmark created`, t`Bookmarks`);
     } else {
-        toastr.error(result.error, 'Bookmarks');
+        toastr.error(result.error, t`Bookmarks`);
     }
 }
 
@@ -287,19 +288,19 @@ async function updateBookmark(originalMessageNum, originalTitle, newMessageNum, 
         );
 
         if (bookmarkIndex === -1) {
-            return { success: false, error: 'Bookmark not found' };
+            return { success: false, error: t`Bookmark not found` };
         }
 
         if (typeof newMessageNum !== 'number' || newMessageNum < 0) {
-            return { success: false, error: 'Invalid message number' };
+            return { success: false, error: t`Invalid message number` };
         }
 
         if (!newTitle || typeof newTitle !== 'string' || !newTitle.trim()) {
-            return { success: false, error: 'Title is required' };
+            return { success: false, error: t`Title is required` };
         }
 
         if (newMessageNum >= chat.length) {
-            return { success: false, error: 'Message number does not exist' };
+            return { success: false, error: t`Message number does not exist` };
         }
 
         bookmarks[bookmarkIndex] = {
@@ -335,7 +336,7 @@ async function deleteBookmark(messageNum, title) {
         );
 
         if (bookmarkIndex === -1) {
-            return { success: false, error: 'Bookmark not found' };
+            return { success: false, error: t`Bookmark not found` };
         }
 
         bookmarks.splice(bookmarkIndex, 1);
@@ -360,7 +361,7 @@ function calculateLoadStatus(messageNum) {
         return {
             indicator: '🟢',
             status: 'loaded',
-            tooltip: 'Message is loaded - instant navigation'
+            tooltip: t`Message is loaded - instant navigation`
         };
     }
 
@@ -370,14 +371,14 @@ function calculateLoadStatus(messageNum) {
         return {
             indicator: '🔴',
             status: 'heavy',
-            tooltip: `Requires loading ${messagesToLoad} messages - will be slow`
+            tooltip: t`Requires loading ${messagesToLoad} messages - will be slow`
         };
     }
 
     return {
         indicator: '🟡',
         status: 'loading',
-        tooltip: `Requires loading ${messagesToLoad} messages - may take a moment`
+        tooltip: t`Requires loading ${messagesToLoad} messages - may take a moment`
     };
 }
 
@@ -385,7 +386,7 @@ async function showBookmarksPopup() {
     try {
         const loadResult = await loadBookmarks();
         if (!loadResult.success) {
-            toastr.error(loadResult.error, 'Bookmarks');
+            toastr.error(loadResult.error, t`Bookmarks`);
             return;
         }
 
@@ -407,7 +408,7 @@ async function showBookmarksPopup() {
 
         const customButtons = [
             {
-                text: '🔄 Refresh',
+                text: `🔄 ${t`Refresh`}`,
                 result: null,
                 classes: ['menu_button'],
                 action: () => {
@@ -421,16 +422,16 @@ async function showBookmarksPopup() {
             large: true,
             allowVerticalScrolling: true,
             customButtons: customButtons,
-            okButton: 'Close',
+            okButton: t`Close`,
             onClose: handleBookmarkPopupClose
         };
 
-        currentBookmarkPopup = new Popup(content, POPUP_TYPE.TEXT, '🔖 Bookmarks', popupOptions);
+        currentBookmarkPopup = new Popup(content, POPUP_TYPE.TEXT, `🔖 ${t`Bookmarks`}`, popupOptions);
         setupBookmarkEventListeners();
         await currentBookmarkPopup.show();
 
     } catch (error) {
-        toastr.error(`Failed to show bookmarks: ${error.message}`, 'Bookmarks');
+        toastr.error(t`Failed to show bookmarks: ${error.message}`, t`Bookmarks`);
     }
 }
 
@@ -489,7 +490,7 @@ async function refreshBookmarkPopup() {
     try {
         const loadResult = await loadBookmarks();
         if (!loadResult.success) {
-            toastr.error(loadResult.error, 'Bookmarks');
+            toastr.error(loadResult.error, t`Bookmarks`);
             return;
         }
 
@@ -531,99 +532,99 @@ function handleBookmarkPopupClose(popup) {
 async function handleCreateBookmark() {
     const loadResult = await loadBookmarks();
     if (!loadResult.success) {
-        toastr.error(loadResult.error, 'Bookmarks');
+        toastr.error(loadResult.error, t`Bookmarks`);
         return;
     }
 
     if (loadResult.bookmarks.length >= MAX_BOOKMARKS) {
-        toastr.error(`Maximum ${MAX_BOOKMARKS} bookmarks reached`, 'Bookmarks');
+        toastr.error(t`Maximum ${MAX_BOOKMARKS} bookmarks reached`, t`Bookmarks`);
         return;
     }
 
-    const messageNumStr = prompt('Enter message number:');
+    const messageNumStr = prompt(t`Enter message number:`);
     if (!messageNumStr) return;
 
     const messageNum = parseInt(messageNumStr);
     if (isNaN(messageNum) || messageNum < 0) {
-        toastr.error('Invalid message number', 'Bookmarks');
+        toastr.error(t`Invalid message number`, t`Bookmarks`);
         return;
     }
 
     if (messageNum >= chat.length) {
-        toastr.error('Message number does not exist', 'Bookmarks');
+        toastr.error(t`Message number does not exist`, t`Bookmarks`);
         return;
     }
 
-    const title = prompt('Enter bookmark title:');
+    const title = prompt(t`Enter bookmark title:`);
     if (!title || !title.trim()) {
-        toastr.error('Title is required', 'Bookmarks');
+        toastr.error(t`Title is required`, t`Bookmarks`);
         return;
     }
 
     const result = await createBookmark(messageNum, title.trim());
     if (result.success) {
         refreshBookmarkPopup();
-        toastr.success('Bookmark created', 'Bookmarks');
+        toastr.success(t`Bookmark created`, t`Bookmarks`);
     } else {
-        toastr.error(result.error, 'Bookmarks');
+        toastr.error(result.error, t`Bookmarks`);
     }
 }
 
 async function handleEditBookmark(index) {
     const loadResult = await loadBookmarks();
     if (!loadResult.success || !loadResult.bookmarks[index]) {
-        toastr.error('Bookmark not found', 'Bookmarks');
+        toastr.error(t`Bookmark not found`, t`Bookmarks`);
         return;
     }
 
     const bookmark = loadResult.bookmarks[index];
-    const newTitle = prompt('Enter new title:', bookmark.title);
+    const newTitle = prompt(t`Enter new title:`, bookmark.title);
     if (!newTitle || !newTitle.trim()) return;
 
-    const newMessageNumStr = prompt('Enter new message number:', bookmark.messageNum.toString());
+    const newMessageNumStr = prompt(t`Enter new message number:`, bookmark.messageNum.toString());
     const newMessageNum = parseInt(newMessageNumStr);
 
     if (isNaN(newMessageNum) || newMessageNum < 0) {
-        toastr.error('Invalid message number', 'Bookmarks');
+        toastr.error(t`Invalid message number`, t`Bookmarks`);
         return;
     }
 
     if (newMessageNum >= chat.length) {
-        toastr.error('Message number does not exist', 'Bookmarks');
+        toastr.error(t`Message number does not exist`, t`Bookmarks`);
         return;
     }
 
     const result = await updateBookmark(bookmark.messageNum, bookmark.title, newMessageNum, newTitle.trim());
     if (result.success) {
         refreshBookmarkPopup();
-        toastr.success('Bookmark updated', 'Bookmarks');
+        toastr.success(t`Bookmark updated`, t`Bookmarks`);
     } else {
-        toastr.error(result.error, 'Bookmarks');
+        toastr.error(result.error, t`Bookmarks`);
     }
 }
 
 async function handleDeleteBookmark(index) {
     const loadResult = await loadBookmarks();
     if (!loadResult.success || !loadResult.bookmarks[index]) {
-        toastr.error('Bookmark not found', 'Bookmarks');
+        toastr.error(t`Bookmark not found`, t`Bookmarks`);
         return;
     }
 
     const bookmark = loadResult.bookmarks[index];
-    if (confirm(`Delete bookmark "${bookmark.messageNum} - ${bookmark.title}"?`)) {
+    if (confirm(t`Delete bookmark "${bookmark.messageNum} - ${bookmark.title}"?`)) {
         const result = await deleteBookmark(bookmark.messageNum, bookmark.title);
         if (result.success) {
             refreshBookmarkPopup();
-            toastr.success('Bookmark deleted', 'Bookmarks');
+            toastr.success(t`Bookmark deleted`, t`Bookmarks`);
         } else {
-            toastr.error(result.error, 'Bookmarks');
+            toastr.error(result.error, t`Bookmarks`);
         }
     }
 }
 
 async function handleGoToBookmark(messageNum) {
     if (messageNum >= chat.length) {
-        toastr.error(`Bookmark points to deleted message ${messageNum}`, 'Bookmarks');
+        toastr.error(t`Bookmark points to deleted message ${messageNum}`, t`Bookmarks`);
     } else {
         if (currentBookmarkPopup) {
             currentBookmarkPopup.completeCancelled();
@@ -633,7 +634,7 @@ async function handleGoToBookmark(messageNum) {
             await navigateToBookmarkAsync(messageNum);
         } catch (error) {
             executeSlashCommands(`/chat-jump ${messageNum}`);
-            toastr.info(`Jumped to message ${messageNum}`, 'Bookmarks');
+            toastr.info(t`Jumped to message ${messageNum}`, t`Bookmarks`);
         }
     }
 }
@@ -642,40 +643,40 @@ function handleBookmarkSetCommand(namedArgs, unnamedArgs) {
     const args = String(unnamedArgs || '').trim().split(/\s+/);
 
     if (args.length < 2) {
-        toastr.error('Usage: /bookmarkset <message_number> <title>', 'Bookmarks');
+        toastr.error(t`Usage: /bookmarkset <message_number> <title>`, t`Bookmarks`);
         return '';
     }
 
     const messageNum = parseInt(args[0]);
     if (isNaN(messageNum) || messageNum < 0) {
-        toastr.error('Invalid message number', 'Bookmarks');
+        toastr.error(t`Invalid message number`, t`Bookmarks`);
         return '';
     }
 
     if (messageNum >= chat.length) {
-        toastr.error('Message number does not exist', 'Bookmarks');
+        toastr.error(t`Message number does not exist`, t`Bookmarks`);
         return '';
     }
 
     if (chat.length === 0) {
-        toastr.error('No messages available to bookmark', 'Bookmarks');
+        toastr.error(t`No messages available to bookmark`, t`Bookmarks`);
         return '';
     }
 
     const title = args.slice(1).join(' ');
     if (!title) {
-        toastr.error('Title is required', 'Bookmarks');
+        toastr.error(t`Title is required`, t`Bookmarks`);
         return '';
     }
 
     createBookmark(messageNum, title).then(result => {
         if (result.success) {
-            toastr.success(`Bookmark "${messageNum} - ${title}" created`, 'Bookmarks');
+            toastr.success(t`Bookmark "${messageNum} - ${title}" created`, t`Bookmarks`);
         } else {
-            toastr.error(result.error, 'Bookmarks');
+            toastr.error(result.error, t`Bookmarks`);
         }
     }).catch(error => {
-        toastr.error(`Failed to create bookmark: ${error.message}`, 'Bookmarks');
+        toastr.error(t`Failed to create bookmark: ${error.message}`, t`Bookmarks`);
     });
 
     return '';
@@ -690,20 +691,20 @@ async function handleBookmarkGoCommand(namedArgs, unnamedArgs) {
     const arg = String(unnamedArgs || '').trim();
 
     if (!arg) {
-        toastr.error('Usage: /bookmarkgo <title_or_message_number>', 'Bookmarks');
+        toastr.error(t`Usage: /bookmarkgo <title_or_message_number>`, t`Bookmarks`);
         return '';
     }
 
     try {
         const loadResult = await loadBookmarks();
         if (!loadResult.success) {
-            toastr.error(loadResult.error, 'Bookmarks');
+            toastr.error(loadResult.error, t`Bookmarks`);
             return '';
         }
 
         const bookmarks = loadResult.bookmarks;
         if (bookmarks.length === 0) {
-            toastr.error('No bookmarks found', 'Bookmarks');
+            toastr.error(t`No bookmarks found`, t`Bookmarks`);
             return '';
         }
 
@@ -719,24 +720,24 @@ async function handleBookmarkGoCommand(namedArgs, unnamedArgs) {
         }
 
         if (!targetBookmark) {
-            toastr.error(`Bookmark not found: ${arg}`, 'Bookmarks');
+            toastr.error(t`Bookmark not found: ${arg}`, t`Bookmarks`);
             return '';
         }
 
         if (targetBookmark.messageNum >= chat.length) {
-            toastr.error(`Bookmark points to deleted message ${targetBookmark.messageNum}`, 'Bookmarks');
+            toastr.error(t`Bookmark points to deleted message ${targetBookmark.messageNum}`, t`Bookmarks`);
         } else {
             try {
                 await navigateToBookmarkAsync(targetBookmark.messageNum);
-                toastr.success(`Jumped to bookmark: ${targetBookmark.messageNum} - ${targetBookmark.title}`, 'Bookmarks');
+                toastr.success(t`Jumped to bookmark: ${targetBookmark.messageNum} - ${targetBookmark.title}`, t`Bookmarks`);
             } catch (error) {
                 executeSlashCommands(`/chat-jump ${targetBookmark.messageNum}`);
-                toastr.info(`Jumped to bookmark: ${targetBookmark.messageNum} - ${targetBookmark.title}`, 'Bookmarks');
+                toastr.info(t`Jumped to bookmark: ${targetBookmark.messageNum} - ${targetBookmark.title}`, t`Bookmarks`);
             }
         }
 
     } catch (error) {
-        toastr.error(`Failed to go to bookmark: ${error.message}`, 'Bookmarks');
+        toastr.error(t`Failed to go to bookmark: ${error.message}`, t`Bookmarks`);
     }
 
     return '';
@@ -746,7 +747,7 @@ async function handleBookmarkImportCommand(namedArgs, unnamedArgs) {
     const jsonString = String(unnamedArgs || '').trim();
 
     if (!jsonString) {
-        toastr.error('Usage: /bookmark-import [{"messageNum":5,"title":"Title"}]', 'Bookmarks');
+        toastr.error(t`Usage: /bookmark-import [{"messageNum":5,"title":"Title"}]`, t`Bookmarks`);
         return '';
     }
 
@@ -754,17 +755,17 @@ async function handleBookmarkImportCommand(namedArgs, unnamedArgs) {
         const importedBookmarks = JSON.parse(jsonString);
 
         if (!Array.isArray(importedBookmarks)) {
-            toastr.error('Must be an array of bookmarks', 'Bookmarks');
+            toastr.error(t`Must be an array of bookmarks`, t`Bookmarks`);
             return '';
         }
 
         chat_metadata.bookmarks = importedBookmarks;
         saveMetadataDebounced();
 
-        toastr.success(`Imported ${importedBookmarks.length} bookmarks`, 'Bookmarks');
+        toastr.success(t`Imported ${importedBookmarks.length} bookmarks`, t`Bookmarks`);
 
     } catch (error) {
-        toastr.error('Invalid JSON format', 'Bookmarks');
+        toastr.error(t`Invalid JSON format`, t`Bookmarks`);
     }
 
     return '';
@@ -773,10 +774,10 @@ async function handleBookmarkImportCommand(namedArgs, unnamedArgs) {
 SlashCommandParser.addCommandObject(SlashCommand.fromProps({
     name: 'bookmarkset',
     callback: handleBookmarkSetCommand,
-    helpString: 'Create a bookmark for a specific message',
+    helpString: t`Create a bookmark for a specific message`,
     unnamedArgumentList: [
         SlashCommandArgument.fromProps({
-            description: 'message number and title',
+            description: t`message number and title`,
             typeList: [ARGUMENT_TYPE.STRING],
             isRequired: true,
         }),
@@ -786,16 +787,16 @@ SlashCommandParser.addCommandObject(SlashCommand.fromProps({
 SlashCommandParser.addCommandObject(SlashCommand.fromProps({
     name: 'bookmarklist',
     callback: handleBookmarkListCommand,
-    helpString: 'Show bookmarks management popup',
+    helpString: t`Show bookmarks management popup`,
 }));
 
 SlashCommandParser.addCommandObject(SlashCommand.fromProps({
     name: 'bookmarkgo',
     callback: handleBookmarkGoCommand,
-    helpString: 'Jump to a bookmark by title or message number',
+    helpString: t`Jump to a bookmark by title or message number`,
     unnamedArgumentList: [
         SlashCommandArgument.fromProps({
-            description: 'bookmark title or message number',
+            description: t`bookmark title or message number`,
             typeList: [ARGUMENT_TYPE.STRING],
             isRequired: true,
         }),
@@ -805,10 +806,10 @@ SlashCommandParser.addCommandObject(SlashCommand.fromProps({
 SlashCommandParser.addCommandObject(SlashCommand.fromProps({
     name: 'bookmark-import',
     callback: handleBookmarkImportCommand,
-    helpString: 'Import bookmarks from JSON array',
+    helpString: t`Import bookmarks from JSON array`,
     unnamedArgumentList: [
         SlashCommandArgument.fromProps({
-            description: 'JSON array of bookmarks',
+            description: t`JSON array of bookmarks`,
             typeList: [ARGUMENT_TYPE.STRING],
             isRequired: true,
         }),
@@ -824,7 +825,7 @@ menuItem.tabIndex = 0;
 menuItem.innerHTML = `
     <div id="bookmarks-menu-item" class="list-group-item flex-container flexGap5 interactable" tabindex="0">
         <div class="fa-fw fa-solid fa-book-bookmark extensionsMenuExtensionButton"></div>
-        <span>Bookmarks</span>
+        <span>${t`Bookmarks`}</span>
     </div>
 `;
 

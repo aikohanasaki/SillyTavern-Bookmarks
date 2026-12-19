@@ -9,5 +9,8 @@
   "author": "aikohanasaki",
   "version": "1.1.0",
   "homePage": "https://github.com/aikohanasaki/SillyTavern-Bookmarks",
-  "description": "A bookmark management system for SillyTavern that allows users to save and quickly navigate to specific messages in chat conversations. Bookmarks are stored in chat metadata."
+  "description": "A bookmark management system for SillyTavern that allows users to save and quickly navigate to specific messages in chat conversations. Bookmarks are stored in chat metadata.",
+  "i18n": {
+    "fr-fr": "i18n/fr-fr.json"
+  }
 }
